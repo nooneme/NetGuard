@@ -20,12 +20,11 @@
         android:textColor="?attr/colorOff"
         android:visibility="gone" />
 
-    <ListView
+    <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/lvLog"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_below="@id/tvDisabled"
-        android:scrollbarStyle="insideOverlay"
         android:scrollbars="vertical" />
 
     <View

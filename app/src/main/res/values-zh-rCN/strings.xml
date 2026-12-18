@@ -40,6 +40,7 @@
     <string name="menu_traffic_blocked">已拦截</string>
     <string name="menu_live">实时更新</string>
     <string name="menu_refresh">刷新</string>
+    <string name="menu_log_group">按应用合并</string>
     <string name="menu_resolve">显示名称</string>
     <string name="menu_organization">显示机构</string>
     <string name="menu_pcap_enabled">已启用PCAP</string>
@@ -122,8 +123,24 @@
     <string name="setting_backup">备份</string>
     <string name="setting_export">导出设置</string>
     <string name="setting_import">导入设置</string>
+    <string name="setting_hosts_manage">管理已屏蔽的 hosts</string>
     <string name="setting_hosts">导入 hosts 文件</string>
     <string name="setting_hosts_append">导入hosts文件（追加）</string>
+    <string name="title_hosts">已屏蔽的 hosts</string>
+    <string name="hosts_count">%1$d 个域名</string>
+    <string name="hosts_empty">暂无屏蔽的域名</string>
+    <string name="hosts_no_match">没有匹配的域名</string>
+    <string name="hosts_status_disabled">当前设置中未启用 hosts 域名屏蔽</string>
+    <string name="hosts_search">搜索域名</string>
+    <string name="hosts_add">新增域名</string>
+    <string name="hosts_edit">编辑域名</string>
+    <string name="hosts_delete">删除</string>
+    <string name="hosts_ip">IP 地址</string>
+    <string name="hosts_domain">域名</string>
+    <string name="hosts_invalid_ip">IP 地址无效</string>
+    <string name="hosts_invalid_domain">域名无效</string>
+    <string name="hosts_duplicate">域名已存在</string>
+    <string name="msg_delete_host">要从 hosts 文件中删除这个域名吗？</string>
     <string name="setting_hosts_url">Hosts文件下载地址</string>
     <string name="setting_hosts_download">下载hosts文件</string>
     <string name="setting_technical">技术信息</string>
@@ -184,6 +201,7 @@
     <string name="msg_mb">%1$7.3f▲ %2$7.3f▼ MB</string>
     <string name="msg_gb">%1$7.3f▲ %2$7.3f▼ GB</string>
     <string name="msg_count">%dx</string>
+    <string name="msg_log_group_summary">%1$d 次访问，%2$d 允许 / %3$d 阻止</string>
     <string name="msg_doze">NetGuard若要正常运作，Android的电池优化功能应豁免NetGuard。
 \n\n请在下一步选择上方的“所有应用”，从列表中点击NetGuard，并选择“不要优化”。</string>
     <string name="msg_datasaving">NetGuard若要正常运作，Android的流量控制功能应豁免NetGuard。
@@ -260,6 +278,7 @@
     <string name="title_allow_other">允许移动数据</string>
     <string name="title_block_other">拦截移动数据</string>
     <string name="title_root">root</string>
+    <string name="title_unknown">未知</string>
     <string name="title_mediaserver">mediaserver</string>
     <string name="title_nobody">没有人</string>
     <string name="title_dontask">下次不再询问</string>

@@ -164,12 +164,11 @@ public class ActivityMain extends AppCompatActivity implements SharedPreferences
         swEnabled = actionView.findViewById(R.id.swEnabled);
         ivMetered = actionView.findViewById(R.id.ivMetered);
 
-        // Icon
-        ivIcon.setOnLongClickListener(new View.OnLongClickListener() {
+        // Show log
+        ivIcon.setOnClickListener(new View.OnClickListener() {
             @Override
-            public boolean onLongClick(View view) {
-                menu_about();
-                return true;
+            public void onClick(View view) {
+                showLog();
             }
         });
 
@@ -734,9 +733,6 @@ public class ActivityMain extends AppCompatActivity implements SharedPreferences
 
             if (adapter != null)
                 if (intent.hasExtra(EXTRA_CONNECTED) && intent.hasExtra(EXTRA_METERED)) {
-                    ivIcon.setImageResource(Util.isNetworkActive(ActivityMain.this)
-                            ? R.drawable.ic_security_white_24dp
-                            : R.drawable.ic_security_white_24dp_60);
                     if (intent.getBooleanExtra(EXTRA_CONNECTED, false)) {
                         if (intent.getBooleanExtra(EXTRA_METERED, false))
                             adapter.setMobileActive();
@@ -758,7 +754,6 @@ public class ActivityMain extends AppCompatActivity implements SharedPreferences
             Log.i(TAG, "Received " + intent);
             Util.logExtras(intent);
             int size = intent.getIntExtra(EXTRA_SIZE, -1);
-            ivIcon.setVisibility(size == 0 ? View.VISIBLE : View.GONE);
             ivQueue.setVisibility(size == 0 ? View.GONE : View.VISIBLE);
         }
     };
@@ -832,7 +827,6 @@ public class ActivityMain extends AppCompatActivity implements SharedPreferences
             searchView.setQuery(search, true);
         }
 
-        markPro(menu.findItem(R.id.menu_log), ActivityPro.SKU_LOG);
         if (!IAB.isPurchasedAny(this))
             markPro(menu.findItem(R.id.menu_pro), null);
 
@@ -845,6 +839,16 @@ public class ActivityMain extends AppCompatActivity implements SharedPreferences
         menu.findItem(R.id.menu_apps).setEnabled(getIntentApps(this).resolveActivity(pm) != null);
 
         return true;
+    }
+
+    private void showLog() {
+        if (Util.canFilter(this))
+            if (IAB.isPurchased(ActivityPro.SKU_LOG, this))
+                startActivity(new Intent(this, ActivityLog.class));
+            else
+                startActivity(new Intent(this, ActivityPro.class));
+        else
+            Toast.makeText(this, R.string.msg_unavailable, Toast.LENGTH_SHORT).show();
     }
 
     private void markPro(MenuItem menu, String sku) {
@@ -930,16 +934,6 @@ public class ActivityMain extends AppCompatActivity implements SharedPreferences
 
             case R.id.menu_malware:
                 menu_malware(item);
-                return true;
-
-            case R.id.menu_log:
-                if (Util.canFilter(this))
-                    if (IAB.isPurchased(ActivityPro.SKU_LOG, this))
-                        startActivity(new Intent(this, ActivityLog.class));
-                    else
-                        startActivity(new Intent(this, ActivityPro.class));
-                else
-                    Toast.makeText(this, R.string.msg_unavailable, Toast.LENGTH_SHORT).show();
                 return true;
 
             case R.id.menu_settings:

@@ -49,6 +49,7 @@
     <string name="menu_traffic_blocked">Blocked</string>
     <string name="menu_live">Live updates</string>
     <string name="menu_refresh">Refresh</string>
+    <string name="menu_log_group">Group by app</string>
     <string name="menu_resolve">Show names</string>
     <string name="menu_organization">Show organization</string>
     <string name="menu_pcap_enabled">PCAP enabled</string>
@@ -141,8 +142,24 @@
     <string name="setting_backup">Backup</string>
     <string name="setting_export">Export settings</string>
     <string name="setting_import">Import settings</string>
+    <string name="setting_hosts_manage">Manage blocked hosts</string>
     <string name="setting_hosts">Import hosts file</string>
     <string name="setting_hosts_append">Import hosts file (append)</string>
+    <string name="title_hosts">Blocked hosts</string>
+    <string name="hosts_count">%1$d domains</string>
+    <string name="hosts_empty">No blocked hosts</string>
+    <string name="hosts_no_match">No matching domains</string>
+    <string name="hosts_status_disabled">Hosts blocking is currently disabled in settings</string>
+    <string name="hosts_search">Search domains</string>
+    <string name="hosts_add">Add domain</string>
+    <string name="hosts_edit">Edit domain</string>
+    <string name="hosts_delete">Delete</string>
+    <string name="hosts_ip">IP address</string>
+    <string name="hosts_domain">Domain</string>
+    <string name="hosts_invalid_ip">Invalid IP address</string>
+    <string name="hosts_invalid_domain">Invalid domain</string>
+    <string name="hosts_duplicate">Domain already exists</string>
+    <string name="msg_delete_host">Remove this domain from hosts file?</string>
     <string name="setting_hosts_url">Hosts file download URL</string>
     <string name="setting_hosts_download">Download hosts file</string>
 
@@ -214,6 +231,7 @@ Your internet traffic is not being sent to a remote VPN server.</string>
     <string name="msg_mb">%1$7.3f&#9650; %2$7.3f&#9660; MB</string>
     <string name="msg_gb">%1$7.3f&#9650; %2$7.3f&#9660; GB</string>
     <string name="msg_count">%dx</string>
+    <string name="msg_log_group_summary">%1$d accesses, %2$d allowed / %3$d blocked</string>
     <string name="msg_doze">For consistent results, the Android battery optimizations should be disabled for NetGuard.
 \n\nIn the next dialog, select \"All apps\" at the top, tap on NetGuard in the list and select and confirm \"Don\'t optimize\".</string>
     <string name="msg_datasaving">For consistent results, the Android data saving options should be disabled for NetGuard
@@ -295,6 +313,7 @@ Your internet traffic is not being sent to a remote VPN server.</string>
     <string name="title_allow_other">Allow mobile</string>
     <string name="title_block_other">Block mobile</string>
     <string name="title_root">root</string>
+    <string name="title_unknown">Unknown</string>
     <string name="title_mediaserver">mediaserver</string>
     <string name="title_gpsdaemon" translatable="false">GPS daemon</string>
     <string name="title_dnsdaemon" translatable="false">DNS daemon</string>

@@ -47,6 +47,11 @@
         android:enabled="false"
         android:title="@string/menu_refresh" />
     <item
+        android:id="@+id/menu_log_group"
+        android:checkable="true"
+        android:checked="false"
+        android:title="@string/menu_log_group" />
+    <item
         android:id="@+id/menu_log_resolve"
         android:checkable="true"
         android:checked="false"

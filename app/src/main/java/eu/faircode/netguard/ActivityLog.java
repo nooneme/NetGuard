@@ -35,10 +35,7 @@ import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
-import android.widget.AdapterView;
 import android.widget.CompoundButton;
-import android.widget.FilterQueryProvider;
-import android.widget.ListView;
 import android.widget.PopupMenu;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -48,6 +45,8 @@ import androidx.appcompat.widget.SearchView;
 import androidx.appcompat.widget.SwitchCompat;
 import androidx.core.app.NavUtils;
 import androidx.preference.PreferenceManager;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -62,9 +61,22 @@ public class ActivityLog extends AppCompatActivity implements SharedPreferences.
     private static final String TAG = "NetGuard.Log";
 
     private boolean running = false;
-    private ListView lvLog;
+    private RecyclerView lvLog;
     private AdapterLog adapter;
     private MenuItem menuSearch = null;
+
+    private final AdapterLog.Listener logListener = new AdapterLog.Listener() {
+        @Override
+        public void onLogClicked(int rawPosition) {
+            showLogMenu(rawPosition);
+        }
+
+        @Override
+        public void onGroupClicked(int uid) {
+            if (adapter != null)
+                adapter.toggleGroup(uid);
+        }
+    };
 
     private boolean live;
     private boolean resolve;
@@ -130,20 +142,16 @@ public class ActivityLog extends AppCompatActivity implements SharedPreferences.
         prefs.registerOnSharedPreferenceChangeListener(this);
 
         lvLog = findViewById(R.id.lvLog);
+        lvLog.setLayoutManager(new LinearLayoutManager(this));
 
         boolean udp = prefs.getBoolean("proto_udp", true);
         boolean tcp = prefs.getBoolean("proto_tcp", true);
         boolean other = prefs.getBoolean("proto_other", true);
         boolean allowed = prefs.getBoolean("traffic_allowed", true);
         boolean blocked = prefs.getBoolean("traffic_blocked", true);
+        boolean grouped = prefs.getBoolean("log_group", false);
 
-        adapter = new AdapterLog(this, DatabaseHelper.getInstance(this).getLog(udp, tcp, other, allowed, blocked), resolve, organization);
-        adapter.setFilterQueryProvider(new FilterQueryProvider() {
-            public Cursor runQuery(CharSequence constraint) {
-                return DatabaseHelper.getInstance(ActivityLog.this).searchLog(constraint.toString());
-            }
-        });
-
+        adapter = new AdapterLog(this, DatabaseHelper.getInstance(this).getLog(udp, tcp, other, allowed, blocked), resolve, organization, grouped, logListener);
         lvLog.setAdapter(adapter);
 
         try {
@@ -155,11 +163,16 @@ public class ActivityLog extends AppCompatActivity implements SharedPreferences.
             Log.e(TAG, ex.toString() + "\n" + Log.getStackTraceString(ex));
         }
 
-        lvLog.setOnItemClickListener(new AdapterView.OnItemClickListener() {
-            @Override
-            public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
-                PackageManager pm = getPackageManager();
-                Cursor cursor = (Cursor) adapter.getItem(position);
+        live = true;
+    }
+
+    private void showLogMenu(int rawPosition) {
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
+        PackageManager pm = getPackageManager();
+        Cursor cursor = adapter.getRawCursor();
+        if (cursor == null || !cursor.moveToPosition(rawPosition))
+            return;
+
                 long time = cursor.getLong(cursor.getColumnIndex("time"));
                 int version = cursor.getInt(cursor.getColumnIndex("version"));
                 int protocol = cursor.getInt(cursor.getColumnIndex("protocol"));
@@ -294,10 +307,6 @@ public class ActivityLog extends AppCompatActivity implements SharedPreferences.
 
                 // Show
                 popup.show();
-            }
-        });
-
-        live = true;
     }
 
     @Override
@@ -354,23 +363,20 @@ public class ActivityLog extends AppCompatActivity implements SharedPreferences.
         searchView.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
             @Override
             public boolean onQueryTextSubmit(String query) {
-                if (adapter != null)
-                    adapter.getFilter().filter(getUidForName(query));
+                updateAdapter();
                 return true;
             }
 
             @Override
             public boolean onQueryTextChange(String newText) {
-                if (adapter != null)
-                    adapter.getFilter().filter(getUidForName(newText));
+                updateAdapter();
                 return true;
             }
         });
         searchView.setOnCloseListener(new SearchView.OnCloseListener() {
             @Override
             public boolean onClose() {
-                if (adapter != null)
-                    adapter.getFilter().filter(null);
+                updateAdapter();
                 return true;
             }
         });
@@ -397,6 +403,7 @@ public class ActivityLog extends AppCompatActivity implements SharedPreferences.
         menu.findItem(R.id.menu_refresh).setEnabled(!menu.findItem(R.id.menu_log_live).isChecked());
         menu.findItem(R.id.menu_log_resolve).setChecked(prefs.getBoolean("resolve", false));
         menu.findItem(R.id.menu_log_organization).setChecked(prefs.getBoolean("organization", false));
+        menu.findItem(R.id.menu_log_group).setChecked(prefs.getBoolean("log_group", false));
         menu.findItem(R.id.menu_pcap_enabled).setChecked(prefs.getBoolean("pcap", false));
         menu.findItem(R.id.menu_pcap_export).setEnabled(pcap_file.exists() && export);
 
@@ -472,6 +479,19 @@ public class ActivityLog extends AppCompatActivity implements SharedPreferences.
                 adapter.notifyDataSetChanged();
                 return true;
 
+            case R.id.menu_log_group: {
+                item.setChecked(!item.isChecked());
+                prefs.edit().putBoolean("log_group", item.isChecked()).apply();
+                LinearLayoutManager llm = (LinearLayoutManager) lvLog.getLayoutManager();
+                int first = (llm == null ? -1 : llm.findFirstVisibleItemPosition());
+                View firstChild = (llm == null || first < 0 ? null : llm.findViewByPosition(first));
+                int top = (firstChild == null ? 0 : firstChild.getTop() - lvLog.getPaddingTop());
+                adapter.setGrouped(item.isChecked());
+                if (llm != null && first >= 0)
+                    llm.scrollToPositionWithOffset(first, top);
+                return true;
+            }
+
             case R.id.menu_pcap_enabled:
                 item.setChecked(!item.isChecked());
                 prefs.edit().putBoolean("pcap", item.isChecked()).apply();
@@ -521,6 +541,11 @@ public class ActivityLog extends AppCompatActivity implements SharedPreferences.
 
     private void updateAdapter() {
         if (adapter != null) {
+            LinearLayoutManager llm = (LinearLayoutManager) lvLog.getLayoutManager();
+            int first = (llm == null ? -1 : llm.findFirstVisibleItemPosition());
+            View firstChild = (llm == null || first < 0 ? null : llm.findViewByPosition(first));
+            int top = (firstChild == null ? 0 : firstChild.getTop() - lvLog.getPaddingTop());
+
             SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
             boolean udp = prefs.getBoolean("proto_udp", true);
             boolean tcp = prefs.getBoolean("proto_tcp", true);
@@ -536,9 +561,12 @@ public class ActivityLog extends AppCompatActivity implements SharedPreferences.
             }
 
             if (TextUtils.isEmpty(query))
-                adapter.changeCursor(DatabaseHelper.getInstance(this).getLog(udp, tcp, other, allowed, blocked));
+                adapter.setRawCursor(DatabaseHelper.getInstance(this).getLog(udp, tcp, other, allowed, blocked));
             else
-                adapter.changeCursor(DatabaseHelper.getInstance(ActivityLog.this).searchLog(query));
+                adapter.setRawCursor(DatabaseHelper.getInstance(ActivityLog.this).searchLog(query));
+
+            if (llm != null && first >= 0)
+                llm.scrollToPositionWithOffset(first, top);
         }
     }
 
