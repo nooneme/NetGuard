@@ -123,10 +123,14 @@
     <string name="setting_backup">备份</string>
     <string name="setting_export">导出设置</string>
     <string name="setting_import">导入设置</string>
-    <string name="setting_hosts_manage">管理已屏蔽的 hosts</string>
+    <string name="setting_hosts_manage">编辑 hosts 文件</string>
+    <string name="hosts_save">保存</string>
+    <string name="hosts_reload">重新加载</string>
+    <string name="msg_hosts_discard">放弃未保存的修改？</string>
+    <string name="hosts_saved">hosts 文件已保存</string>
     <string name="setting_hosts">导入 hosts 文件</string>
     <string name="setting_hosts_append">导入hosts文件（追加）</string>
-    <string name="title_hosts">已屏蔽的 hosts</string>
+    <string name="title_hosts">hosts 文件</string>
     <string name="hosts_count">%1$d 个域名</string>
     <string name="hosts_empty">暂无屏蔽的域名</string>
     <string name="hosts_no_match">没有匹配的域名</string>

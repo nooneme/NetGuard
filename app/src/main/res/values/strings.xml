@@ -142,10 +142,14 @@
     <string name="setting_backup">Backup</string>
     <string name="setting_export">Export settings</string>
     <string name="setting_import">Import settings</string>
-    <string name="setting_hosts_manage">Manage blocked hosts</string>
+    <string name="setting_hosts_manage">Edit hosts file</string>
+    <string name="hosts_save">Save</string>
+    <string name="hosts_reload">Reload</string>
+    <string name="msg_hosts_discard">Discard unsaved changes?</string>
+    <string name="hosts_saved">Hosts file saved</string>
     <string name="setting_hosts">Import hosts file</string>
     <string name="setting_hosts_append">Import hosts file (append)</string>
-    <string name="title_hosts">Blocked hosts</string>
+    <string name="title_hosts">Hosts file</string>
     <string name="hosts_count">%1$d domains</string>
     <string name="hosts_empty">No blocked hosts</string>
     <string name="hosts_no_match">No matching domains</string>
