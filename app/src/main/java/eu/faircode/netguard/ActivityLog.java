@@ -239,6 +239,19 @@ public class ActivityLog extends AppCompatActivity implements SharedPreferences.
                     popup.getMenu().removeItem(R.id.menu_block);
                 }
 
+                // Hosts blocklist
+                String trimmedName = (dname == null ? null : dname.trim());
+                final String hostsDomain = (TextUtils.isEmpty(trimmedName) ? null : trimmedName);
+                final boolean hostsBlocked;
+                if (hostsDomain == null) {
+                    hostsBlocked = false;
+                    popup.getMenu().removeItem(R.id.menu_hosts);
+                } else {
+                    hostsBlocked = HostsFile.contains(ActivityLog.this, hostsDomain);
+                    popup.getMenu().findItem(R.id.menu_hosts).setTitle(
+                            hostsBlocked ? R.string.title_log_hosts_remove : R.string.title_log_hosts_add);
+                }
+
                 final Packet packet = new Packet();
                 packet.version = version;
                 packet.protocol = protocol;
@@ -292,6 +305,41 @@ public class ActivityLog extends AppCompatActivity implements SharedPreferences.
                                 } else
                                     startActivity(new Intent(ActivityLog.this, ActivityPro.class));
                                 return true;
+
+                            case R.id.menu_hosts: {
+                                if (hostsDomain == null)
+                                    return true;
+                                final boolean remove = hostsBlocked;
+                                final String domain = hostsDomain;
+                                new AsyncTask<Void, Void, Throwable>() {
+                                    @Override
+                                    protected Throwable doInBackground(Void... args) {
+                                        try {
+                                            if (remove)
+                                                HostsFile.remove(ActivityLog.this, domain);
+                                            else
+                                                HostsFile.add(ActivityLog.this, domain);
+                                            return null;
+                                        } catch (Throwable ex) {
+                                            return ex;
+                                        }
+                                    }
+
+                                    @Override
+                                    protected void onPostExecute(Throwable ex) {
+                                        if (ex != null) {
+                                            Log.e(TAG, ex.toString() + "\n" + Log.getStackTraceString(ex));
+                                            Toast.makeText(ActivityLog.this, ex.toString(), Toast.LENGTH_LONG).show();
+                                            return;
+                                        }
+                                        ServiceSinkhole.reload("hosts edit", ActivityLog.this, false);
+                                        Toast.makeText(ActivityLog.this,
+                                                getString(remove ? R.string.msg_log_hosts_removed : R.string.msg_log_hosts_added, domain),
+                                                Toast.LENGTH_SHORT).show();
+                                    }
+                                }.executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR);
+                                return true;
+                            }
 
                             case R.id.menu_copy:
                                 ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
