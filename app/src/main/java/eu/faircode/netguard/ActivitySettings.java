@@ -313,6 +313,15 @@ public class ActivitySettings extends AppCompatActivity implements SharedPrefere
         // Hosts file settings
         Preference pref_block_domains = screen.findPreference("use_hosts");
         EditTextPreference pref_rcode = (EditTextPreference) screen.findPreference("rcode");
+        Preference pref_hosts_list = screen.findPreference("hosts_list");
+        if (pref_hosts_list != null)
+            pref_hosts_list.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
+                @Override
+                public boolean onPreferenceClick(Preference preference) {
+                    startActivity(new Intent(ActivitySettings.this, ActivityHostsManage.class));
+                    return true;
+                }
+            });
         Preference pref_hosts_manage = screen.findPreference("hosts_manage");
         if (pref_hosts_manage != null)
             pref_hosts_manage.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
@@ -337,8 +346,9 @@ public class ActivitySettings extends AppCompatActivity implements SharedPrefere
             cat_advanced.removePreference(pref_block_domains);
             cat_advanced.removePreference(pref_rcode);
             cat_advanced.removePreference(pref_forwarding);
-            if (pref_hosts_manage != null)
-                cat_backup.removePreference(pref_hosts_manage);
+            Preference pref_hosts_category = screen.findPreference("category_hosts");
+            if (pref_hosts_category != null)
+                screen.removePreference(pref_hosts_category);
             cat_backup.removePreference(pref_hosts_import);
             cat_backup.removePreference(pref_hosts_import_append);
             cat_backup.removePreference(pref_hosts_url);

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:netguard="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/menu_hosts_search"
+        android:icon="@drawable/ic_search_white_24dp"
+        android:title="@string/hosts_search"
+        netguard:actionViewClass="androidx.appcompat.widget.SearchView"
+        netguard:showAsAction="always|collapseActionView" />
+    <item
+        android:id="@+id/menu_hosts_add"
+        android:icon="@drawable/ic_add_circle_outline_white_24dp"
+        android:title="@string/hosts_add"
+        netguard:showAsAction="always" />
+    <item
+        android:id="@+id/menu_hosts_sort"
+        android:title="@string/hosts_sort"
+        netguard:showAsAction="never" />
+    <item
+        android:id="@+id/menu_hosts_edit_raw"
+        android:title="@string/hosts_edit_raw"
+        netguard:showAsAction="never" />
+    <item
+        android:id="@+id/menu_hosts_clear_stats"
+        android:title="@string/hosts_clear_stats"
+        netguard:showAsAction="never" />
+</menu>

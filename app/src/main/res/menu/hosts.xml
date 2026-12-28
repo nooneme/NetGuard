@@ -7,6 +7,10 @@
         android:title="@string/hosts_save"
         netguard:showAsAction="always" />
     <item
+        android:id="@+id/menu_hosts_manage"
+        android:title="@string/menu_hosts_manage"
+        netguard:showAsAction="never" />
+    <item
         android:id="@+id/menu_hosts_reload"
         android:title="@string/hosts_reload"
         netguard:showAsAction="never" />

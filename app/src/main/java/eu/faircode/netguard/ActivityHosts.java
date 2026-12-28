@@ -19,6 +19,7 @@ package eu.faircode.netguard;
     Copyright 2015-2026 by Marcel Bokhorst (M66B)
 */
 
+import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.AsyncTask;
 import android.os.Bundle;
@@ -49,7 +50,6 @@ import java.io.Writer;
 public class ActivityHosts extends AppCompatActivity {
     private static final String TAG = "NetGuard.Hosts";
     private static final String HOSTS_FILE = "hosts.txt";
-    private static final Object FILE_LOCK = new Object();
 
     private File hostsFile;
     private EditText etHosts;
@@ -114,7 +114,7 @@ public class ActivityHosts extends AppCompatActivity {
         new AsyncTask<Void, Void, Object>() {
             @Override
             protected Object doInBackground(Void... args) {
-                synchronized (FILE_LOCK) {
+                synchronized (HostsFile.LOCK) {
                     try {
                         return readHosts();
                     } catch (Throwable ex) {
@@ -175,7 +175,7 @@ public class ActivityHosts extends AppCompatActivity {
         new AsyncTask<Void, Void, Throwable>() {
             @Override
             protected Throwable doInBackground(Void... args) {
-                synchronized (FILE_LOCK) {
+                synchronized (HostsFile.LOCK) {
                     return writeHosts(content);
                 }
             }
@@ -279,6 +279,22 @@ public class ActivityHosts extends AppCompatActivity {
                     });
                 else
                     loadHosts();
+                return true;
+
+            case R.id.menu_hosts_manage:
+                if (dirty)
+                    Util.areYouSure(this, R.string.msg_hosts_discard, new Util.DoubtListener() {
+                        @Override
+                        public void onSure() {
+                            dirty = false;
+                            startActivity(new Intent(ActivityHosts.this, ActivityHostsManage.class));
+                            finish();
+                        }
+                    });
+                else {
+                    startActivity(new Intent(ActivityHosts.this, ActivityHostsManage.class));
+                    finish();
+                }
                 return true;
 
             default:

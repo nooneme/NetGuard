@@ -26,6 +26,7 @@ import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteDoneException;
 import android.database.sqlite.SQLiteOpenHelper;
+import android.database.sqlite.SQLiteStatement;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Message;
@@ -46,7 +47,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     private static final String TAG = "NetGuard.Database";
 
     private static final String DB_NAME = "Netguard";
-    private static final int DB_VERSION = 22;
+    private static final int DB_VERSION = 23;
 
     private static boolean once = true;
     private static List<LogChangedListener> logChangedListeners = new ArrayList<>();
@@ -126,6 +127,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         createTableDns(db);
         createTableForward(db);
         createTableApp(db);
+        createTableHostsStat(db);
     }
 
     @Override
@@ -220,6 +222,15 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 ", enabled INTEGER NOT NULL" +
                 ");");
         db.execSQL("CREATE UNIQUE INDEX idx_package ON app(package)");
+    }
+
+    private void createTableHostsStat(SQLiteDatabase db) {
+        Log.i(TAG, "Creating hosts_stat table");
+        db.execSQL("CREATE TABLE IF NOT EXISTS hosts_stat (" +
+                " qname TEXT NOT NULL PRIMARY KEY" +
+                ", blocked INTEGER NOT NULL DEFAULT 0" +
+                ", last INTEGER NOT NULL DEFAULT 0" +
+                ");");
     }
 
     private boolean columnExists(SQLiteDatabase db, String table, String column) {
@@ -354,6 +365,11 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 if (!columnExists(db, "dns", "uid"))
                     db.execSQL("ALTER TABLE dns ADD COLUMN uid INTEGER");
                 oldVersion = 22;
+            }
+
+            if (oldVersion < 23) {
+                createTableHostsStat(db);
+                oldVersion = 23;
             }
 
             if (oldVersion == DB_VERSION) {
@@ -1100,6 +1116,118 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             } finally {
                 db.endTransaction();
             }
+        } finally {
+            lock.writeLock().unlock();
+        }
+    }
+
+    // Hosts statistics
+
+    public Map<String, long[]> getHostsStats() {
+        Map<String, long[]> result = new HashMap<>();
+        lock.readLock().lock();
+        try {
+            SQLiteDatabase db = getReadableDatabase();
+            try (Cursor cursor = db.query("hosts_stat",
+                    new String[]{"qname", "blocked", "last"}, null, null, null, null, null)) {
+                int colQName = cursor.getColumnIndex("qname");
+                int colBlocked = cursor.getColumnIndex("blocked");
+                int colLast = cursor.getColumnIndex("last");
+                while (cursor.moveToNext())
+                    result.put(cursor.getString(colQName),
+                            new long[]{cursor.getLong(colBlocked), cursor.getLong(colLast)});
+            }
+        } catch (Throwable ex) {
+            Log.e(TAG, ex.toString() + "\n" + Log.getStackTraceString(ex));
+        } finally {
+            lock.readLock().unlock();
+        }
+        return result;
+    }
+
+    public void addHostsStats(Map<String, long[]> stats) {
+        if (stats == null || stats.isEmpty())
+            return;
+        lock.writeLock().lock();
+        try {
+            SQLiteDatabase db = getWritableDatabase();
+            db.beginTransactionNonExclusive();
+            SQLiteStatement update = null;
+            SQLiteStatement insert = null;
+            try {
+                update = db.compileStatement(
+                        "UPDATE hosts_stat SET blocked = blocked + ?, last = CASE WHEN ? > last THEN ? ELSE last END WHERE qname = ?");
+                insert = db.compileStatement(
+                        "INSERT INTO hosts_stat (qname, blocked, last) VALUES (?, ?, ?)");
+                for (Map.Entry<String, long[]> entry : stats.entrySet()) {
+                    long blocked = entry.getValue()[0];
+                    long last = entry.getValue()[1];
+                    if (blocked <= 0)
+                        continue;
+                    update.clearBindings();
+                    update.bindLong(1, blocked);
+                    update.bindLong(2, last);
+                    update.bindLong(3, last);
+                    update.bindString(4, entry.getKey());
+                    int rows = update.executeUpdateDelete();
+                    if (rows == 0) {
+                        insert.clearBindings();
+                        insert.bindString(1, entry.getKey());
+                        insert.bindLong(2, blocked);
+                        insert.bindLong(3, last);
+                        if (insert.executeInsert() == -1)
+                            Log.e(TAG, "Insert hosts_stat failed");
+                    } else if (rows != 1)
+                        Log.e(TAG, "Update hosts_stat failed rows=" + rows);
+                }
+                db.setTransactionSuccessful();
+            } finally {
+                if (update != null)
+                    update.close();
+                if (insert != null)
+                    insert.close();
+                db.endTransaction();
+            }
+        } catch (Throwable ex) {
+            Log.e(TAG, ex.toString() + "\n" + Log.getStackTraceString(ex));
+        } finally {
+            lock.writeLock().unlock();
+        }
+    }
+
+    public void clearHostsStats() {
+        lock.writeLock().lock();
+        try {
+            SQLiteDatabase db = getWritableDatabase();
+            db.beginTransactionNonExclusive();
+            try {
+                db.delete("hosts_stat", null, null);
+                db.setTransactionSuccessful();
+            } finally {
+                db.endTransaction();
+            }
+        } catch (Throwable ex) {
+            Log.e(TAG, ex.toString() + "\n" + Log.getStackTraceString(ex));
+        } finally {
+            lock.writeLock().unlock();
+        }
+    }
+
+    public void clearHostsStat(String qname) {
+        if (qname == null)
+            return;
+        lock.writeLock().lock();
+        try {
+            SQLiteDatabase db = getWritableDatabase();
+            db.beginTransactionNonExclusive();
+            try {
+                db.delete("hosts_stat", "qname = ?", new String[]{qname});
+                db.setTransactionSuccessful();
+            } finally {
+                db.endTransaction();
+            }
+        } catch (Throwable ex) {
+            Log.e(TAG, ex.toString() + "\n" + Log.getStackTraceString(ex));
         } finally {
             lock.writeLock().unlock();
         }

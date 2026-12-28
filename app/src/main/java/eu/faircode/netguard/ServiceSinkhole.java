@@ -166,6 +166,21 @@ public class ServiceSinkhole extends VpnService implements SharedPreferences.OnS
     private volatile LogHandler logHandler;
     private volatile StatsHandler statsHandler;
 
+    private static final long HOSTS_STATS_FLUSH_INTERVAL = 30 * 1000L; // ms
+    private final Runnable flushHostsStats = new Runnable() {
+        @Override
+        public void run() {
+            try {
+                HostsStats.flush(ServiceSinkhole.this);
+            } catch (Throwable ex) {
+                Log.e(TAG, ex.toString() + "\n" + Log.getStackTraceString(ex));
+            }
+            StatsHandler handler = statsHandler;
+            if (handler != null)
+                handler.postDelayed(this, HOSTS_STATS_FLUSH_INTERVAL);
+        }
+    };
+
     private static final int NOTIFY_ENFORCING = 1;
     private static final int NOTIFY_WAITING = 2;
     private static final int NOTIFY_DISABLED = 3;
@@ -1605,6 +1620,12 @@ public class ServiceSinkhole extends VpnService implements SharedPreferences.OnS
 
             Log.i(TAG, "Stopped tunnel thread");
         }
+
+        try {
+            HostsStats.flush(ServiceSinkhole.this);
+        } catch (Throwable ex) {
+            Log.e(TAG, ex.toString() + "\n" + Log.getStackTraceString(ex));
+        }
     }
 
     private void unprepare() {
@@ -1670,7 +1691,7 @@ public class ServiceSinkhole extends VpnService implements SharedPreferences.OnS
                     String[] words = line.split("\\s+");
                     if (words.length == 2) {
                         count++;
-                        mapHostsBlocked.put(words[1], true);
+                        mapHostsBlocked.put(HostsFile.normalize(words[1]), true);
                     } else
                         Log.i(TAG, "Invalid hosts file line: " + line);
                 }
@@ -2017,9 +2038,12 @@ public class ServiceSinkhole extends VpnService implements SharedPreferences.OnS
 
     // Called from native code
     private boolean isDomainBlocked(String name) {
+        String qname = HostsFile.normalize(name);
         lock.readLock().lock();
-        boolean blocked = (mapHostsBlocked.containsKey(name) && mapHostsBlocked.get(name));
+        boolean blocked = (mapHostsBlocked.containsKey(qname) && mapHostsBlocked.get(qname));
         lock.readLock().unlock();
+        if (blocked)
+            HostsStats.recordBlocked(qname);
         return blocked;
     }
 
@@ -2546,6 +2570,15 @@ public class ServiceSinkhole extends VpnService implements SharedPreferences.OnS
         logHandler = new LogHandler(logLooper);
         statsHandler = new StatsHandler(statsLooper);
 
+        // Load and periodically persist hosts block statistics
+        statsHandler.post(new Runnable() {
+            @Override
+            public void run() {
+                HostsStats.load(ServiceSinkhole.this);
+            }
+        });
+        statsHandler.postDelayed(flushHostsStats, HOSTS_STATS_FLUSH_INTERVAL);
+
         // Listen for user switches
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1) {
             IntentFilter ifUser = new IntentFilter();
@@ -2907,6 +2940,8 @@ public class ServiceSinkhole extends VpnService implements SharedPreferences.OnS
     public void onDestroy() {
         synchronized (this) {
             Log.i(TAG, "Destroy");
+            if (statsHandler != null)
+                statsHandler.removeCallbacks(flushHostsStats);
             commandLooper.quit();
             logLooper.quit();
             statsLooper.quit();
@@ -2969,6 +3004,12 @@ public class ServiceSinkhole extends VpnService implements SharedPreferences.OnS
                     vpn = null;
                     unprepare();
                 }
+            } catch (Throwable ex) {
+                Log.e(TAG, ex.toString() + "\n" + Log.getStackTraceString(ex));
+            }
+
+            try {
+                HostsStats.flush(ServiceSinkhole.this);
             } catch (Throwable ex) {
                 Log.e(TAG, ex.toString() + "\n" + Log.getStackTraceString(ex));
             }

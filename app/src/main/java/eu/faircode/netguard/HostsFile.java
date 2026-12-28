@@ -38,7 +38,7 @@ class HostsFile {
     private static final String TAG = "NetGuard.Hosts";
     private static final String FILE_NAME = "hosts.txt";
     private static final String BLOCK_ADDRESS = "0.0.0.0";
-    private static final Object LOCK = new Object();
+    static final Object LOCK = new Object();
 
     static File getFile(Context context) {
         return new File(context.getFilesDir(), FILE_NAME);
@@ -81,7 +81,9 @@ class HostsFile {
         }
     }
 
-    private static String normalize(String domain) {
+    static String normalize(String domain) {
+        if (domain == null)
+            return "";
         String name = domain.trim();
         while (name.endsWith("."))
             name = name.substring(0, name.length() - 1);
@@ -137,7 +139,7 @@ class HostsFile {
         return sb.toString();
     }
 
-    private static String read(File file) throws IOException {
+    static String read(File file) throws IOException {
         if (!file.exists() || !file.canRead())
             return "";
         Reader reader = null;
@@ -158,7 +160,7 @@ class HostsFile {
         }
     }
 
-    private static void write(File file, String content) throws IOException {
+    static void write(File file, String content) throws IOException {
         File tmp = new File(file.getParentFile(), "hosts_tmp");
         Writer writer = null;
         try {

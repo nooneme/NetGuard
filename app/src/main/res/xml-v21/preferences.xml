@@ -333,9 +333,6 @@
                 android:key="import"
                 android:title="@string/setting_import" />
             <Preference
-                android:key="hosts_manage"
-                android:title="@string/setting_hosts_manage" />
-            <Preference
                 android:key="hosts_import"
                 android:title="@string/setting_hosts" />
             <Preference
@@ -350,6 +347,17 @@
                 android:title="@string/setting_hosts_download" />
         </PreferenceCategory>
     </PreferenceScreen>
+
+    <PreferenceCategory
+        android:key="category_hosts"
+        android:title="@string/setting_hosts_category">
+        <Preference
+            android:key="hosts_list"
+            android:title="@string/setting_hosts_list" />
+        <Preference
+            android:key="hosts_manage"
+            android:title="@string/setting_hosts_manage" />
+    </PreferenceCategory>
 
     <PreferenceScreen
         android:key="screen_development"

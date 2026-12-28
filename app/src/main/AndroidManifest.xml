@@ -135,6 +135,17 @@
         </activity>
 
         <activity
+            android:name=".ActivityHostsManage"
+            android:configChanges="orientation|screenSize"
+            android:exported="false"
+            android:label="@string/title_hosts_manage"
+            android:parentActivityName=".ActivitySettings">
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value=".ActivitySettings" />
+        </activity>
+
+        <activity
             android:name=".ActivityPro"
             android:configChanges="orientation|screenSize"
             android:label="@string/title_pro"
