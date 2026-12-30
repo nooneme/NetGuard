@@ -543,6 +543,7 @@ jobject create_packet(const struct arguments *args,
                       jint sport,
                       const char *dest,
                       jint dport,
+                      const char *dname,
                       const char *data,
                       jint uid,
                       jboolean allowed);

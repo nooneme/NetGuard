@@ -99,6 +99,7 @@ void parse_dns_response(const struct arguments *args, const struct ng_session *s
         uint16_t qtype;
         uint16_t qclass;
         char qname[DNS_QNAME_MAX + 1];
+        jint uid = (s->protocol == IPPROTO_UDP ? s->udp.uid : s->tcp.uid);
 
         for (int q = 0; q < 1; q++) {
             off = get_qname(data, *datalen, (uint16_t) off, name);
@@ -148,7 +149,7 @@ void parse_dns_response(const struct arguments *args, const struct ng_session *s
                                 return;
                         }
 
-                        dns_resolved(args, qname, name, rd, ttl, -1);
+                        dns_resolved(args, qname, name, rd, ttl, uid);
                         log_android(ANDROID_LOG_DEBUG,
                                     "DNS answer %d qname %s qtype %d ttl %d data %s",
                                     a, name, qtype, ttl, rd);
@@ -177,8 +178,8 @@ void parse_dns_response(const struct arguments *args, const struct ng_session *s
             }
         }
 
-        if (qcount > 0 &&
-            (svcb || is_domain_blocked(args, qname))) {
+        int blocked = (qcount > 0 ? is_domain_blocked(args, qname) : 0);
+        if (qcount > 0 && (svcb || blocked)) {
             dns->qr = 1;
             dns->aa = 0;
             dns->tc = 0;
@@ -193,44 +194,47 @@ void parse_dns_response(const struct arguments *args, const struct ng_session *s
             dns->add_count = 0;
             *datalen = aoff;
 
-            int version;
-            char source[INET6_ADDRSTRLEN + 1];
-            char dest[INET6_ADDRSTRLEN + 1];
-            uint16_t sport;
-            uint16_t dport;
+            // Log only actual hosts blocked domains, not stripped SVCB/HTTPS records
+            if (blocked) {
+                int version;
+                char source[INET6_ADDRSTRLEN + 1];
+                char dest[INET6_ADDRSTRLEN + 1];
+                uint16_t sport;
+                uint16_t dport;
 
-            if (s->protocol == IPPROTO_UDP) {
-                version = s->udp.version;
-                sport = ntohs(s->udp.source);
-                dport = ntohs(s->udp.dest);
-                if (s->udp.version == 4) {
-                    inet_ntop(AF_INET, &s->udp.saddr.ip4, source, sizeof(source));
-                    inet_ntop(AF_INET, &s->udp.daddr.ip4, dest, sizeof(dest));
+                if (s->protocol == IPPROTO_UDP) {
+                    version = s->udp.version;
+                    sport = ntohs(s->udp.source);
+                    dport = ntohs(s->udp.dest);
+                    if (s->udp.version == 4) {
+                        inet_ntop(AF_INET, &s->udp.saddr.ip4, source, sizeof(source));
+                        inet_ntop(AF_INET, &s->udp.daddr.ip4, dest, sizeof(dest));
+                    } else {
+                        inet_ntop(AF_INET6, &s->udp.saddr.ip6, source, sizeof(source));
+                        inet_ntop(AF_INET6, &s->udp.daddr.ip6, dest, sizeof(dest));
+                    }
                 } else {
-                    inet_ntop(AF_INET6, &s->udp.saddr.ip6, source, sizeof(source));
-                    inet_ntop(AF_INET6, &s->udp.daddr.ip6, dest, sizeof(dest));
+                    version = s->tcp.version;
+                    sport = ntohs(s->tcp.source);
+                    dport = ntohs(s->tcp.dest);
+                    if (s->tcp.version == 4) {
+                        inet_ntop(AF_INET, &s->tcp.saddr.ip4, source, sizeof(source));
+                        inet_ntop(AF_INET, &s->tcp.daddr.ip4, dest, sizeof(dest));
+                    } else {
+                        inet_ntop(AF_INET6, &s->tcp.saddr.ip6, source, sizeof(source));
+                        inet_ntop(AF_INET6, &s->tcp.daddr.ip6, dest, sizeof(dest));
+                    }
                 }
-            } else {
-                version = s->tcp.version;
-                sport = ntohs(s->tcp.source);
-                dport = ntohs(s->tcp.dest);
-                if (s->tcp.version == 4) {
-                    inet_ntop(AF_INET, &s->tcp.saddr.ip4, source, sizeof(source));
-                    inet_ntop(AF_INET, &s->tcp.daddr.ip4, dest, sizeof(dest));
-                } else {
-                    inet_ntop(AF_INET6, &s->tcp.saddr.ip6, source, sizeof(source));
-                    inet_ntop(AF_INET6, &s->tcp.daddr.ip6, dest, sizeof(dest));
-                }
+
+                // Log qname
+                char name[DNS_QNAME_MAX + 40 + 1];
+                sprintf(name, "qtype %d qname %s rcode %d", qtype, qname, dns->rcode);
+                jobject objPacket = create_packet(
+                        args, version, s->protocol, "",
+                        source, sport, dest, dport,
+                        qname, name, uid, 0);
+                log_packet(args, objPacket);
             }
-
-            // Log qname
-            char name[DNS_QNAME_MAX + 40 + 1];
-            sprintf(name, "qtype %d qname %s rcode %d", qtype, qname, dns->rcode);
-            jobject objPacket = create_packet(
-                    args, version, s->protocol, "",
-                    source, sport, dest, dport,
-                    name, 0, 0);
-            log_packet(args, objPacket);
         }
     } else if (acount > 0)
         log_android(ANDROID_LOG_WARN,

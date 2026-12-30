@@ -843,6 +843,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 ContentValues cv = new ContentValues();
                 cv.put("time", rr.Time);
                 cv.put("ttl", ttl * 1000L);
+                if (rr.uid >= 0)
+                    cv.put("uid", rr.uid);
 
                 int rows = db.update("dns", cv, "qname = ? AND aname = ? AND resource = ?",
                         new String[]{rr.QName, rr.AName, rr.Resource});
@@ -916,9 +918,9 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             String query = "SELECT d.qname";
             query += " FROM dns AS d";
             query += " WHERE d.resource = '" + ip.replace("'", "''") + "'";
-            query += " ORDER BY (d.uid = " + uid + ") DESC, d.qname";
+            query += " ORDER BY (d.uid = " + uid + ") DESC, d.time DESC, d.qname";
             query += " LIMIT 1";
-            // There is no way to known for sure which domain name an app used, so just pick the first one
+            // Prefer the domain last resolved by this app, then the most recent one
             return db.compileStatement(query).simpleQueryForString();
         } catch (SQLiteDoneException ignored) {
             // Not found

@@ -815,6 +815,7 @@ jfieldID fidSaddr = NULL;
 jfieldID fidSport = NULL;
 jfieldID fidDaddr = NULL;
 jfieldID fidDport = NULL;
+jfieldID fidDname = NULL;
 jfieldID fidData = NULL;
 jfieldID fidUid = NULL;
 jfieldID fidAllowed = NULL;
@@ -827,6 +828,7 @@ jobject create_packet(const struct arguments *args,
                       jint sport,
                       const char *dest,
                       jint dport,
+                      const char *dname,
                       const char *data,
                       jint uid,
                       jboolean allowed) {
@@ -860,6 +862,7 @@ jobject create_packet(const struct arguments *args,
         fidSport = jniGetFieldID(env, clsPacket, "sport", "I");
         fidDaddr = jniGetFieldID(env, clsPacket, "daddr", string);
         fidDport = jniGetFieldID(env, clsPacket, "dport", "I");
+        fidDname = jniGetFieldID(env, clsPacket, "dname", string);
         fidData = jniGetFieldID(env, clsPacket, "data", string);
         fidUid = jniGetFieldID(env, clsPacket, "uid", "I");
         fidAllowed = jniGetFieldID(env, clsPacket, "allowed", "Z");
@@ -871,10 +874,12 @@ jobject create_packet(const struct arguments *args,
     jstring jflags = (*env)->NewStringUTF(env, flags);
     jstring jsource = (*env)->NewStringUTF(env, source);
     jstring jdest = (*env)->NewStringUTF(env, dest);
+    jstring jdname = (*env)->NewStringUTF(env, dname == NULL ? "" : dname);
     jstring jdata = (*env)->NewStringUTF(env, data);
     ng_add_alloc(jflags, "jflags");
     ng_add_alloc(jsource, "jsource");
     ng_add_alloc(jdest, "jdest");
+    ng_add_alloc(jdname, "jdname");
     ng_add_alloc(jdata, "jdata");
 
     (*env)->SetLongField(env, jpacket, fidTime, t);
@@ -885,15 +890,18 @@ jobject create_packet(const struct arguments *args,
     (*env)->SetIntField(env, jpacket, fidSport, sport);
     (*env)->SetObjectField(env, jpacket, fidDaddr, jdest);
     (*env)->SetIntField(env, jpacket, fidDport, dport);
+    (*env)->SetObjectField(env, jpacket, fidDname, jdname);
     (*env)->SetObjectField(env, jpacket, fidData, jdata);
     (*env)->SetIntField(env, jpacket, fidUid, uid);
     (*env)->SetBooleanField(env, jpacket, fidAllowed, allowed);
 
     (*env)->DeleteLocalRef(env, jdata);
+    (*env)->DeleteLocalRef(env, jdname);
     (*env)->DeleteLocalRef(env, jdest);
     (*env)->DeleteLocalRef(env, jsource);
     (*env)->DeleteLocalRef(env, jflags);
     ng_delete_alloc(jdata, __FILE__, __LINE__);
+    ng_delete_alloc(jdname, __FILE__, __LINE__);
     ng_delete_alloc(jdest, __FILE__, __LINE__);
     ng_delete_alloc(jsource, __FILE__, __LINE__);
     ng_delete_alloc(jflags, __FILE__, __LINE__);

@@ -838,7 +838,7 @@ public class ServiceSinkhole extends VpnService implements SharedPreferences.OnS
             DatabaseHelper dh = DatabaseHelper.getInstance(ServiceSinkhole.this);
 
             // Get real name
-            String dname = dh.getQName(packet.uid, packet.daddr);
+            String dname = (TextUtils.isEmpty(packet.dname) ? dh.getQName(packet.uid, packet.daddr) : packet.dname);
 
             // Traffic log
             if (log)
@@ -2127,6 +2127,12 @@ public class ServiceSinkhole extends VpnService implements SharedPreferences.OnS
                         packet.allowed = mapUidAllowed.get(packet.uid);
                     else
                         Log.w(TAG, "No rules for " + packet);
+
+                if (packet.allowed && !TextUtils.isEmpty(packet.dname) &&
+                        isDomainBlocked(packet.dname)) {
+                    packet.allowed = false;
+                    Log.i(TAG, "Blocked domain " + packet.dname + " " + packet);
+                }
             }
         }
 

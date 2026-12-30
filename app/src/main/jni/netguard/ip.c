@@ -294,7 +294,10 @@ void handle_ip(const struct arguments *args,
 
         if (get_sni(data, datalen, server_name)) {
             log_android(ANDROID_LOG_INFO, "TLS server name: %s", server_name);
-            uid = get_uid(version, protocol, saddr, sport, daddr, dport);
+            if (args->ctx->sdk <= 28) // Android 9 Pie
+                uid = get_uid(version, protocol, saddr, sport, daddr, dport);
+            else
+                uid = get_uid_q(args, version, protocol, source, sport, dest, dport);
             dns_resolved(args, server_name, server_name, dest, -1, uid);
         }
     }
@@ -304,7 +307,7 @@ void handle_ip(const struct arguments *args,
 
     // Get uid
     if (protocol == IPPROTO_ICMP || protocol == IPPROTO_ICMPV6 ||
-        (protocol == IPPROTO_UDP && !has_udp_session(args, pkt, payload)) ||
+        (protocol == IPPROTO_UDP && (!has_udp_session(args, pkt, payload) || dport == 53)) ||
         (protocol == IPPROTO_TCP && syn)) {
         if (args->ctx->sdk <= 28) // Android 9 Pie
             uid = get_uid(version, protocol, saddr, sport, daddr, dport);
@@ -325,7 +328,8 @@ void handle_ip(const struct arguments *args,
         allowed = 1; // assume existing session
     else {
         jobject objPacket = create_packet(
-                args, version, protocol, flags, source, sport, dest, dport, data, uid, 0);
+                args, version, protocol, flags, source, sport, dest, dport,
+                *server_name == 0 ? NULL : server_name, data, uid, 0);
         redirect = is_address_allowed(args, objPacket);
         allowed = (redirect != NULL);
         if (redirect != NULL && (*redirect->raddr == 0 || redirect->rport == 0))
